@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Spatial Analysis - IDW</title>
+    <style>
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(10, 50px);
+            grid-template-rows: repeat(10, 50px);
+            gap: 2px;
+            margin-bottom: 20px;
+        }
+        .cell {
+            width: 50px;
+            height: 50px;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            background: #fff;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            margin-right: 10px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+            border-radius: 4px;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="grid"></div>
+    <div id="interpolate-btn" class="btn">Interpolate</div>
+    <div id="visualize-btn" class="btn">Visualize</div>
+
+    <script>
+        const gridElement = document.getElementById('grid');
+        const cells = [];
+
+        for (let y = 0; y < 10; y++) {
+            for (let x = 0; x < 10; x++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.x = x;
+                cell.dataset.y = y;
+                gridElement.appendChild(cell);
+                cells.push(cell);
+            }
+        }
+
+        let indices = Array.from({length: 100}, (_, i) => i);
+        indices.sort(() => Math.random() - 0.5);
+        
+        const knownIndices = indices.slice(0, 75);
+        knownIndices.forEach(idx => {
+            const val = Math.floor(Math.random() * 101);
+            cells[idx].innerText = val;
+            cells[idx].dataset.value = val;
+        });
+        document.getElementById('interpolate-btn').addEventListener('click', () => {
+            const knownPoints = cells.filter(c => c.dataset.value !== undefined);
+            const unknownPoints = cells.filter(c => c.dataset.value === undefined);
+
+            unknownPoints.forEach(target => {
+                const x0 = parseInt(target.dataset.x);
+                const y0 = parseInt(target.dataset.y);
+
+                let numerator = 0;
+                let denominator = 0;
+
+                knownPoints.forEach(kp => {
+                    const xi = parseInt(kp.dataset.x);
+                    const yi = parseInt(kp.dataset.y);
+                    const val = parseFloat(kp.dataset.value);
+
+                    const dist = Math.sqrt(Math.pow(x0 - xi, 2) + Math.pow(y0 - yi, 2));
+                    
+                    const weight = 1 / Math.pow(dist, 2);
+
+                    numerator += weight * val;
+                    denominator += weight;
+                });
+
+                const interpolatedValue = numerator / denominator;
+                target.innerText = interpolatedValue.toFixed(1);
+                target.dataset.value = interpolatedValue;
+            });
+        });
+        document.getElementById('visualize-btn').addEventListener('click', () => {
+            cells.forEach(cell => {
+                const val = parseFloat(cell.dataset.value);
+                if (!isNaN(val)) {
+                    const lightness = 20 + (val * 0.7); 
+                    cell.style.backgroundColor = `hsl(210, 70%, ${lightness}%)`;
+                    cell.style.color = lightness > 50 ? 'black' : 'white';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
